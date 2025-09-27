@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agende seu corte</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Agende seu corte de cabelo</h1>
+    <p>Escolha a data e clique em um horário disponível</p>
+
+    <!-- Campo de data -->
+    <label>Data
+      <input type="date" id="dateInput" />
+    </label>
+
+    <!-- Onde aparecerão os horários -->
+    <div id="slotsContainer" aria-live="polite"></div>
+
+    <!-- Formulário para preencher dados do cliente -->
+    <form id="bookingForm" style="display:none; margin-top:12px;">
+      <input type="hidden" name="date" id="formDate" />
+      <input type="hidden" name="time" id="formTime" />
+
+      <label>Nome completo
+        <input type="text" name="name" required />
+      </label>
+
+      <label>Telefone (WhatsApp)
+        <input type="tel" name="phone" required placeholder="Ex: 11999998888"/>
+      </label>
+
+      <label>E-mail (opcional)
+        <input type="email" name="email" />
+      </label>
+
+      <label>Serviço
+        <select name="service" required>
+          <option value="Corte Masculino">Corte Masculino</option>
+          <option value="Corte Feminino">Corte Feminino</option>
+          <option value="Barba">Barba</option>
+          <option value="Corte + Barba">Corte + Barba</option>
+        </select>
+      </label>
+
+      <button type="submit">Confirmar agendamento</button>
+      <button type="button" id="cancelBtn">Cancelar</button>
+    </form>
+
+    <!-- Mensagens de status -->
+    <div id="message" role="status"></div>
+  </main>
+
+  <!-- Script de lógica -->
+  <script src="app.js"></script>
+</body>
+</html>
+body {
+  font-family: Arial, sans-serif;
+  background: #f9f9f9;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: 500px;
+  margin: 40px auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+h1 {
+  text-align: center;
+  color: #333;
+}
+
+label {
+  display: block;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+button {
+  cursor: pointer;
+  background: #007BFF;
+  color: white;
+  font-weight: bold;
+  transition: background 0.3s;
+}
+
+button:hover {
+  background: #0056b3;
+}
+
+#slotsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 15px;
+  gap: 10px;
+}
+
+.slot {
+  padding: 10px 15px;
+  background: #e6f0ff;
+  border-radius: 5px;
+  cursor: pointer;
+  border: 1px solid #007BFF;
+  transition: 0.2s;
+}
+
+.slot:hover {
+  background: #cce0ff;
+}
+
+.slot.booked {
+  background: #ddd;
+  color: #999;
+  cursor: not-allowed;
+}
+
+#message {
+  margin-top: 15px;
+  font-weight: bold;
+  color: green;
+  text-align: center;
+}
+// Slots de horário disponíveis
+const horarios = [
+  "09:00", "09:45", "10:30", "11:15",
+  "14:00", "14:45", "15:30", "16:15", "17:00"
+];
+
+// Buffer entre horários (em minutos)
+const buffer = 45;
+
+const dateInput = document.getElementById("dateInput");
+const slotsContainer = document.getElementById("slotsContainer");
+const bookingForm = document.getElementById("bookingForm");
+const formDate = document.getElementById("formDate");
+const formTime = document.getElementById("formTime");
+const message = document.getElementById("message");
+const cancelBtn = document.getElementById("cancelBtn");
+
+// Onde guardamos os agendamentos (simples em memória)
+let agendados = {};
+
+// Mostrar horários disponíveis
+function renderSlots(date) {
+  slotsContainer.innerHTML = "";
+  bookingForm.style.display = "none";
+
+  if (!date) return;
+
+  const diaAgendado = agendados[date] || [];
+
+  horarios.forEach(hora => {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.innerText = hora;
+
+    // Se já está reservado, desativa
+    if (diaAgendado.includes(hora)) {
+      slot.classList.add("booked");
+    } else {
+      slot.addEventListener("click", () => {
+        formDate.value = date;
+        formTime.value = hora;
+        bookingForm.style.display = "block";
+      });
+    }
+
+    slotsContainer.appendChild(slot);
+  });
+}
+
+// Quando a data muda, mostra horários
+dateInput.addEventListener("change", e => {
+  renderSlots(e.target.value);
+});
+
+// Submeter formulário de agendamento
+bookingForm.addEventListener("submit", e => {
+  e.preventDefault();
+
+  const dados = Object.fromEntries(new FormData(bookingForm).entries());
+
+  if (!agendados[dados.date]) agendados[dados.date] = [];
+  agendados[dados.date].push(dados.time);
+
+  message.textContent = `✅ Agendamento confirmado para ${dados.name} às ${dados.time} no dia ${dados.date}`;
+  bookingForm.reset();
+  bookingForm.style.display = "none";
+
+  renderSlots(dados.date);
+});
+
+// Cancelar agendamento
+cancelBtn.addEventListener("click", () => {
+  bookingForm.reset();
+  bookingForm.style.display = "none";
+  message.textContent = "";
+});
